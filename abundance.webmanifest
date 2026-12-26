@@ -1,0 +1,25 @@
+{
+  "id": "abundance.html",
+  "name": "Abundance · 90 Hari",
+  "short_name": "Abundance",
+  "description": "Pilih satu audio setiap hari selama 90 hari.",
+  "lang": "id",
+  "start_url": "abundance.html",
+  "scope": "abundance",
+  "display": "standalone",
+  "background_color": "#f7f8f4",
+  "theme_color": "#0b5343",
+  "icons": [
+    {
+      "src": "abundance-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "abundance-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

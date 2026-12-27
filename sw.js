@@ -3,7 +3,7 @@ const ROOT = new URL('./', self.location.href);
 const HOME = new URL('index.html', ROOT).href;
 const ICON = new URL('ikon-180.png', ROOT).href;
 const PREFIX = 'odoj:' + ROOT.pathname + ':';
-const CACHE = PREFIX + '4e8adb77843b';
+const CACHE = PREFIX + 'ba215a651400';
 
 self.addEventListener('install', (e) =>
   e.waitUntil(

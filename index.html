@@ -1426,6 +1426,13 @@ mark {
   }
 }
 @media (min-width: 720px) {
+  /* laptop: sampul utuh setinggi jendela */
+  #sampul {
+    grid-template-rows: 100%;
+  }
+  #sampul .buku {
+    height: 100%;
+  }
   .tab > .lebar {
     max-width: 600px;
   }
@@ -2794,8 +2801,12 @@ mark {
           ? `${W5[s[1]]}, hari ${s[0]}`
           : `${W5[s[1]]}, ${B.h + 1} dari ${n}`
         : tandaArah() < 0
-          ? 'Geser ke kanan untuk lanjut →'
-          : '← Geser ke kiri untuk lanjut';
+          ? matchMedia('(hover:hover) and (pointer:fine)').matches
+            ? 'Tekan tombol ← untuk lanjut'
+            : 'Geser ke kanan untuk lanjut →'
+          : matchMedia('(hover:hover) and (pointer:fine)').matches
+            ? 'Tekan tombol → untuk lanjut'
+            : '← Geser ke kiri untuk lanjut';
     $('#jSesi').classList.toggle('petunjuk', !tahu && !B.tr);
     const m = $('#maju');
     m.style.transformOrigin = tandaArah() < 0 ? '100% 0' : '0 0';

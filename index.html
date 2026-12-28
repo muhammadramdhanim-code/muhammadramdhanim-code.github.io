@@ -399,38 +399,6 @@ svg{display:block}
   color: var(--redup);
 }
 
-#rel {
-  position: sticky;
-  top: var(--atas);
-  z-index: 2;
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 10px max(16px, calc(50% - 280px));
-  background: var(--kertas);
-  border-bottom: 1px solid var(--garis);
-  scrollbar-width: none;
-}
-#rel::-webkit-scrollbar {
-  display: none;
-}
-#rel button {
-  flex: none;
-  min-height: 44px;
-  padding: 0 15px;
-  border-radius: 22px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--redup);
-  background: var(--muka);
-  box-shadow: inset 0 0 0 1.5px var(--garis);
-  white-space: nowrap;
-}
-#rel [aria-current='true'] {
-  background: var(--hijau);
-  color: var(--emas1);
-  box-shadow: none;
-}
 .bagian {
   padding: 30px 20px 8px;
   scroll-margin-top: calc(50px + var(--atas));
@@ -1413,13 +1381,6 @@ mark {
 #roti.ada {
   visibility: visible;
 }
-#rel button {
-  padding-inline: 12px;
-}
-#rel {
-  gap: 5px;
-  padding-inline: max(10px, calc(50% - 280px));
-}
 .bagian {
   scroll-margin-top: calc(58px + var(--atas));
 }
@@ -1435,10 +1396,6 @@ mark {
   #lanjut {
     padding-inline: 12px;
     font-size: 16px;
-  }
-  #rel button {
-    font-size: 14px;
-    padding-inline: 9px;
   }
   .ke {
     gap: 0 7px;
@@ -1569,7 +1526,6 @@ mark {
 
 <main class="tab" id="tDoa" hidden>
   <div class="kulit"><div class="lebar"><div class="bar"><span id="doaKet"></span></div><h1>Doa</h1></div></div>
-  <div id="rel" role="group" aria-label="Loncat ke doa"></div>
   <div class="lebar" id="isiDoa"></div>
   <div class="lebar" id="tutupDoa"><p>Aamiin ya Rabbal ’alamin.</p><button class="rangka" data-tab="tHari">Kembali ke Hari ini</button></div>
 </main>
@@ -1612,7 +1568,7 @@ mark {
 
 <dialog id="dPulih" aria-labelledby="dpJudul">
   <div class="gagang"><h2 id="dpJudul">Pulihkan</h2><button data-tutup>Batal</button></div>
-  <div class="isian"><label for="kode">Tempel kode cadangan</label><textarea id="kode" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ODOJ1."></textarea><p id="kodeKet" role="status">Kode akan mengganti progres, ayat tersimpan, dan doa pribadi di perangkat ini.</p></div>
+  <div class="isian"><label for="kode">Tempel kode cadangan</label><textarea id="kode" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ODOJ1."></textarea><p id="kodeKet" role="status">Kode akan mengganti progres dan ayat tersimpan di perangkat ini.</p></div>
   <button class="emas" id="bPulih">Pulihkan</button>
 </dialog>
 
@@ -1624,7 +1580,7 @@ mark {
     <label class="radio"><input type="radio" name="arah" id="aBiasa" value="biasa">Geser ke kiri, seperti app biasa</label></fieldset>
   <div class="isian"><label for="tema">Tampilan</label><select id="tema"><option value="auto">Ikuti perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select></div>
   <div class="isian"><label for="bSalin">Cadangan</label><p id="sSimpan"></p><div class="tumpuk"><button class="rangka" id="bSalin">Salin kode cadangan</button><p id="salinKet" role="status"></p><textarea id="kodeKeluar" readonly hidden aria-label="Kode cadangan"></textarea><button class="rangka" data-pulih>Pulihkan dari kode</button></div></div>
-  <div class="isian"><label for="bUlang">Khatam baru</label><p id="uKet">Mulai ulang progres bacaan. Ayat tersimpan dan doa pribadi tetap ada.</p><button class="rangka" id="bUlang">Mulai khatam baru</button></div>
+  <div class="isian"><label for="bUlang">Khatam baru</label><p id="uKet">Mulai ulang progres bacaan. Ayat tersimpan tetap ada.</p><button class="rangka" id="bUlang">Mulai khatam baru</button></div>
   <div class="isian"><b>Sumber bacaan</b><div class="asal">
     <p><b>Ayat.</b> Mushaf Madinah riwayat Hafs, teks dan font KFGQPC Hafs Uthmanic Script versi 0.18 dari Kompleks Percetakan Al-Qur’an Raja Fahd, Madinah.</p>
     <p><b>Tanda waqaf.</b> Mengikuti edisi itu. Cetakan bergaya Madinah lain bisa berbeda di beberapa tanda waqaf.</p>
@@ -2678,7 +2634,6 @@ mark {
   });
 
   /* ---------- Doa ---------- */
-  const PENDEK = ['Bacaan Arab', 'Doa sendiri'];
   let doaJadi = false,
     intipDoa = null;
   const paragraf = (t) =>
@@ -2694,7 +2649,6 @@ mark {
       : 'Dibaca selesai tilawah';
     if (doaJadi) return;
     doaJadi = true;
-    $('#rel').innerHTML = PENDEK.map((t, k) => `<button data-doa="${k}">${aman(t)}</button>`).join('');
     const O = D.doa,
       sah2 = (k, j, isi) => `<section class="bagian" id="doa-${k}"><h2>${j}</h2>${isi}</section>`;
     $('#isiDoa').innerHTML =
@@ -2708,16 +2662,12 @@ mark {
                 `<canvas data-k="${k}" role="img" aria-label="Bacaan Arab, bagian ${k + 1} dari ${O.blok.length}" style="aspect-ratio:${(D.ld + 16) * 10}/${b.t}"></canvas>`,
             )
             .join(''),
-      ) +
-      sah2(1, 'Doa dengan bahasa sendiri', '<div class="doa" id="doaBebas" style="padding-top:6px"></div>');
-    doaBebas(false);
+      );
     intipDoa = new IntersectionObserver((E) => E.forEach((e) => lukisDoa(e.target, e.isIntersecting)), {
       root: $('#tDoa'),
       rootMargin: '120% 0px',
     });
     $$('#isiDoa canvas').forEach((c) => intipDoa.observe(c));
-    $('#tDoa').addEventListener('scroll', () => requestAnimationFrame(tandaRel), { passive: true });
-    tandaRel();
   }
   function lukisDoa(cv, ya) {
     if (!ya) {
@@ -2763,50 +2713,6 @@ mark {
         c.fillText(-q, x + 12, y - 7.5);
       }
   }
-  function tandaRel() {
-    const t = $('#tDoa'),
-      S = $$('.bagian'),
-      batas = t.getBoundingClientRect().top + Math.max(140, t.clientHeight * 0.3);
-    let k = 0;
-    S.forEach((s, i) => {
-      if (s.getBoundingClientRect().top < batas) k = i;
-    });
-    if (t.scrollTop + t.clientHeight > t.scrollHeight - 40) k = S.length - 1;
-    $$('#rel button').forEach((b, i) => {
-      const ya = i === k;
-      if ((b.getAttribute('aria-current') === 'true') !== ya) {
-        b.setAttribute('aria-current', ya);
-        if (ya) {
-          const R = $('#rel');
-          R.scrollTo({ left: b.offsetLeft - (R.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-        }
-      }
-    });
-  }
-  const bebasAsal = () => ({ bebas: D.doa.bebas, sumber: D.doa.bebasSumber });
-  function doaBebas(sunting) {
-    const o = bebasAsal(),
-      t = K.doa || o.bebas,
-      x = $('#doaBebas');
-    x.innerHTML = sunting
-      ? `<textarea id="tulisDoa" aria-label="Doa dengan bahasa sendiri"></textarea><div class="aksi"><button class="emas" id="doaSimpan">Simpan</button><button class="polos" id="doaAsal">Teks awal</button></div>`
-      : `<div class="arti">${paragraf(t)}</div><p class="sumber">${aman(o.sumber)}</p><div class="aksi"><button class="rangka" id="doaUbah">Ubah kata-katanya</button></div>`;
-    if (sunting) {
-      const a = $('#tulisDoa');
-      a.value = t;
-      const pas = () => {
-        a.style.height = 'auto';
-        a.style.height = a.scrollHeight + 4 + 'px';
-      };
-      a.addEventListener('input', () => {
-        pas();
-        ubah({ doa: a.value }, false);
-      });
-      pas();
-      a.focus({ preventScroll: true });
-    }
-  }
-
   /* ---------- Baca ---------- */
   const B = { i: -1, h: 0, r: 0, baru: -1, balik: null }; // r = baris patokan, hanya berubah kalau pembaca membalik halaman
   const lapis = $('#geser');
@@ -3143,7 +3049,7 @@ mark {
         : awan && pasti
           ? 'Sinkronisasi akun aktif. '
           : 'Data tersimpan di perangkat ini. ') +
-      'Kode memuat progres, ayat tersimpan, dan doa pribadi. Simpan sendiri dan jangan bagikan.';
+      'Kode memuat progres dan ayat tersimpan' + (K.doa ? ', juga tulisan doa lama' : '') + '. Simpan sendiri dan jangan bagikan.';
     $('#salinKet').textContent = '';
     $('#kodeKeluar').hidden = true;
     $('#bUlang').textContent = 'Mulai khatam baru';
@@ -3310,16 +3216,12 @@ mark {
       isiHari();
       return bukaDialog($('#dHari'));
     }
-    if (d.doa !== undefined)
-      return $('#doa-' + d.doa).scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
-      });
     if ('tr' in d) return B.tr ? tutupTr() : bukaTr();
     if ('tutup' in d) return x.closest('dialog').close();
     if ('pulih' in d) {
       $('#kode').value = '';
       $('#kodeKet').textContent =
-        'Kode akan mengganti progres, ayat tersimpan, dan doa pribadi di perangkat ini.';
+        'Kode akan mengganti progres dan ayat tersimpan di perangkat ini.';
       return bukaDialog($('#dPulih'));
     }
     switch (x.id) {
@@ -3368,7 +3270,6 @@ mark {
         $('#dPulih').close();
         if ($('#dMulai').open) $('#dMulai').close();
         segarkan();
-        doaJadi && doaBebas(false);
         return tersimpan && roti('Cadangan dipulihkan');
       }
       case 'bSalin': {
@@ -3394,14 +3295,6 @@ mark {
         }
         $('#dSetelan').close();
         return mulaiBaru();
-      case 'doaUbah':
-        return doaBebas(true);
-      case 'doaSimpan':
-        ubah({ doa: $('#tulisDoa').value.trim() });
-        return doaBebas(false);
-      case 'doaAsal':
-        ubah({ doa: '' });
-        return doaBebas(false);
     }
   });
   $$('dialog').forEach((d) => {
@@ -3589,7 +3482,6 @@ mark {
         !K ||
         B.i >= 0 ||
         $('dialog[open]') ||
-        $('#tulisDoa') ||
         $('#sampul') ||
         !tersimpan
       )

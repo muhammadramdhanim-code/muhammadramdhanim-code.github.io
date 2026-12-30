@@ -924,6 +924,16 @@ dialog .sesi {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+#sinBuat {
+  text-decoration: none;
+  color: inherit;
+}
+#sinAlamat span {
+  -webkit-user-select: text;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#kunciGh,
 input[type='date'],
 select {
   width: 100%;
@@ -1817,6 +1827,9 @@ mark {
     <label class="radio"><input type="radio" name="arah" id="aMushaf" value="mushaf">Geser ke kanan, seperti mushaf</label>
     <label class="radio"><input type="radio" name="arah" id="aBiasa" value="biasa">Geser ke kiri, seperti app biasa</label></fieldset>
   <div class="isian"><label for="tema">Tampilan</label><select id="tema"><option value="auto">Ikuti perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select></div>
+  <div class="isian" id="sSinkron"><label for="kunciGh">Sambungkan HP dan laptop</label><p id="sinKet" role="status"></p>
+    <div class="tumpuk" id="sinBelum"><a class="rangka" id="sinBuat" target="_blank" rel="noopener" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=One%20Day%20One%20Juz">Buat kunci di GitHub</a><p id="sinAlamat" hidden>Buka di Safari: <span>github.com/settings/tokens/new?scopes=gist</span></p><input id="kunciGh" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Tempel kunci di sini"><button class="rangka" id="bSambung">Sambungkan</button></div>
+    <div class="tumpuk" id="sinSudah" hidden><button class="rangka" id="bCocok">Cocokkan sekarang</button><button class="rangka" id="bPutus">Putuskan perangkat ini</button></div></div>
   <div class="isian"><label for="bSalin">Cadangan</label><p id="sSimpan"></p><div class="tumpuk"><button class="rangka" id="bSalin">Salin kode cadangan</button><p id="salinKet" role="status"></p><textarea id="kodeKeluar" readonly hidden aria-label="Kode cadangan"></textarea><button class="rangka" data-pulih>Pulihkan dari kode</button></div></div>
   <div class="isian"><label for="bUlang">Khatam baru</label><p id="uKet">Mulai ulang progres bacaan. Ayat tersimpan tetap ada.</p><button class="rangka" id="bUlang">Mulai khatam baru</button></div>
   <div class="isian"><b>Sumber bacaan</b><div class="asal">
@@ -1950,8 +1963,10 @@ mark {
   const disimpan = () => (Array.isArray(K?.penanda) ? [...new Set(K.penanda.filter(nomorSah))] : []);
 
   function ubah(p, segera = true) {
+    Sinkron.tandai(p);
     K = gabung(K, p);
     taruh(KUNCI, K);
+    Sinkron.nanti(segera ? 0 : 2500);
     if (awan) {
       antre = gabung(antre, p);
       taruh(ANTRE, antre);
@@ -2037,6 +2052,253 @@ mark {
       beritahu();
     }
   }
+
+  /* ---------- sinkron HP dan laptop ----------
+   Catatan bersama disimpan sebagai satu gist rahasia di akun GitHub pemilik app.
+   Tiap centang, posisi baca, dan ayat tersimpan punya waktu ubah sendiri; yang paling baru menang.
+   Yang belum punya waktu (catatan sebelum disambungkan) digabung: sekali tercentang, tetap tercentang.
+   Tulisan doa pribadi dan pilihan tampilan tidak ikut dikirim. */
+  const Sinkron = (() => {
+    const API = 'https://api.github.com/gists',
+      BERKAS = 'one-day-one-juz.json';
+    let kunci = ambil('odoj.kunci') || '',
+      W = ambil('odoj.waktu'),
+      id = '',
+      jalan = false,
+      lagi = false,
+      t = 0,
+      kabar = '',
+      terakhir = 0,
+      putaran = 0;
+    if (!objek(W)) W = {};
+    const lapor = (x) => {
+      kabar = x;
+      if (D && K && $('#dSetelan').open) tampil();
+    };
+    async function minta(url, o = {}) {
+      const henti = new AbortController(),
+        tm = setTimeout(() => henti.abort(), 20000);
+      try {
+        const r = await fetch(url, {
+          ...o,
+          cache: 'no-store',
+          signal: henti.signal,
+          headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + kunci },
+        });
+        if (!r.ok) throw Object.assign(new Error('http'), { status: r.status });
+        return await r.json();
+      } finally {
+        clearTimeout(tm);
+      }
+    }
+    // selalu pilih gist tertua, supaya semua perangkat memakai catatan yang sama
+    async function cari() {
+      let ada = [];
+      for (let h = 1; h <= 10; h++) {
+        const d = await minta(`${API}?per_page=100&page=${h}`);
+        ada.push(...d.filter((g) => g.files?.[BERKAS]));
+        if (d.length < 100) break;
+      }
+      ada.sort((a, b) => (a.created_at + a.id < b.created_at + b.id ? -1 : 1));
+      return ada[0]?.id || '';
+    }
+    const isiKini = () => {
+      const done = {},
+        brs = {};
+      for (let i = 0; i < N; i++) {
+        done[i] = K.done[i] || 0;
+        brs[i] = barisDari(K, i);
+      }
+      return { mulai: K.mulai, done, brs, penanda: disimpan() };
+    };
+    const susun = (o, w) => {
+      const u = {};
+      for (const k of Object.keys(w).sort()) u[k] = w[k];
+      return JSON.stringify({ v: 1, isi: { ...o, penanda: [...o.penanda].sort((a, b) => a - b) }, waktu: u });
+    };
+    function baca(teks) {
+      const o = JSON.parse(teks);
+      if (o?.v !== 1 || !objek(o.waktu) || !sah(o.isi) || !objek(o.isi.brs) || !Array.isArray(o.isi.penanda))
+        throw new Error('isi');
+      const done = {},
+        brs = {},
+        w = {};
+      for (let i = 0; i < N; i++) {
+        const c = o.isi.done[i];
+        done[i] = c === 'awal' || (typeof c === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(c)) ? c : 0;
+        brs[i] = Math.max(0, Math.min(sesi(i)[4].length, Math.floor(+o.isi.brs[i]) || 0));
+      }
+      for (const [k, v] of Object.entries(o.waktu))
+        if (/^(mulai|[dbp]\d+)$/.test(k) && Number.isFinite(v)) w[k] = v;
+      return { isi: { mulai: o.isi.mulai, done, brs, penanda: o.isi.penanda.filter(nomorSah) }, w };
+    }
+    function padukan(a, wa, b, wb) {
+      const w = {},
+        pilih = (k, x, y, seri) => {
+          const p = wa[k] || 0,
+            q = wb[k] || 0;
+          if (p || q) w[k] = Math.max(p, q);
+          return p > q ? x : q > p ? y : seri(x, y);
+        },
+        o = { mulai: pilih('mulai', a.mulai, b.mulai, (x, y) => y), done: {}, brs: {}, penanda: [] };
+      for (let i = 0; i < N; i++) {
+        o.done[i] = pilih('d' + i, a.done[i], b.done[i], (x, y) =>
+          !x || x === 'awal' ? y || x : !y || y === 'awal' ? x : x < y ? x : y,
+        );
+        o.brs[i] = pilih('b' + i, a.brs[i], b.brs[i], (x, y) => (o.done[i] ? 0 : Math.max(x, y)));
+      }
+      const pa = new Set(a.penanda),
+        pb = new Set(b.penanda),
+        semua = new Set([...a.penanda, ...b.penanda]);
+      for (const k of Object.keys({ ...wa, ...wb })) if (k[0] === 'p') semua.add(+k.slice(1));
+      for (const n of semua) if (pilih('p' + n, pa.has(n), pb.has(n), (x, y) => x || y)) o.penanda.push(n);
+      return { o, w };
+    }
+    async function putar() {
+      if (!kunci || !K || !D) return;
+      if (jalan) {
+        lagi = true;
+        return;
+      }
+      jalan = true;
+      lagi = false;
+      clearTimeout(t);
+      const milik = ++putaran,
+        kunciIni = kunci,
+        masih = () => kunci === kunciIni && milik === putaran;
+      try {
+        if (!id) id = await cari();
+        if (!masih()) return;
+        if (!id) {
+          const awal = susun(isiKini(), W);
+          await minta(API, {
+            method: 'POST',
+            body: JSON.stringify({
+              description: 'Catatan bacaan One Day One Juz',
+              public: false,
+              files: { [BERKAS]: { content: awal } },
+            }),
+          }).then((g) => (id = g.id));
+        } else {
+          const g = await minta(`${API}/${id}`);
+          if (!masih()) return;
+          const jauh = baca(g.files?.[BERKAS]?.content || ''),
+            sini = isiKini(),
+            { o, w } = padukan(sini, W, jauh.isi, jauh.w),
+            baru = susun(o, w);
+          if (baru !== susun(sini, W)) {
+            const beda = susun(o, {}) !== susun(sini, {});
+            // urutan ayat tersimpan di perangkat ini dipertahankan
+            const ada = new Set(o.penanda),
+              urut = disimpan().filter((n) => ada.has(n));
+            K = { ...K, ...o, penanda: [...o.penanda.filter((n) => !urut.includes(n)), ...urut] };
+            W = w;
+            taruh(KUNCI, K);
+            taruh('odoj.waktu', W);
+            if (beda) {
+              segarkan();
+              if (B.i >= 0) {
+                tamat();
+                labelBaca();
+              }
+            }
+          }
+          if (baru !== susun(jauh.isi, jauh.w))
+            await minta(`${API}/${id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ files: { [BERKAS]: { content: baru } } }),
+            });
+        }
+        terakhir = Date.now();
+        lapor('');
+      } catch (e) {
+        if (!masih()) return;
+        if (e?.status === 401) lapor('Kunci ditolak GitHub. Putuskan, lalu tempel kunci baru.');
+        else if (e?.status === 404 && id) {
+          id = '';
+          lapor('Catatan bersama tidak ditemukan. Dicari lagi sebentar lagi.');
+        } else if (e?.status === 403 || e?.status === 404)
+          lapor('GitHub menolak. Pastikan izin gist di kuncinya tercentang.');
+        else if (e?.message === 'isi') lapor('Catatan bersama tidak terbaca. Catatan di sini tidak diubah.');
+        else lapor('Belum tersambung ke internet. Dicoba lagi otomatis.');
+      } finally {
+        jalan = false;
+        if (lagi) nanti(0);
+      }
+    }
+    function nanti(ms) {
+      if (!kunci) return;
+      if (jalan) {
+        lagi = true;
+        return;
+      }
+      clearTimeout(t);
+      t = setTimeout(putar, ms);
+    }
+    function tandai(p) {
+      if (!kunci) return;
+      const w = (k) => (W[k] = Math.max(Date.now(), (W[k] || 0) + 1));
+      if (p.mulai !== undefined) w('mulai');
+      for (const i of Object.keys(p.done || {})) w('d' + i);
+      for (const i of Object.keys(p.brs || {})) w('b' + i);
+      if (p.penanda) {
+        const a = new Set(disimpan()),
+          b = new Set(p.penanda);
+        for (const n of new Set([...a, ...b])) if (a.has(n) !== b.has(n)) w('p' + n);
+      }
+      taruh('odoj.waktu', W);
+    }
+    function tampil() {
+      const jam = new Date(terakhir),
+        mac = !/^https?:$/.test(location.protocol);
+      $('#sinBelum').hidden = !!kunci;
+      $('#sinSudah').hidden = !kunci;
+      $('#sinBuat').hidden = mac;
+      $('#sinAlamat').hidden = !mac;
+      $('#sinKet').textContent = !kunci
+        ? kabar ||
+          'Centang, posisi baca, dan ayat tersimpan jadi sama di semua perangkat. Kunci hanya disimpan di perangkat ini.'
+        : kabar ||
+          (terakhir
+            ? `Tersambung. Terakhir dicocokkan ${dua(jam.getHours())}.${dua(jam.getMinutes())}.`
+            : 'Menyambungkan…');
+    }
+    function sambungkan(k) {
+      k = k.trim();
+      if (!/^(gh[a-z]_|github_pat_)\w{20,}$/.test(k)) {
+        lapor('Itu bukan kunci GitHub. Kuncinya berawalan ghp_.');
+        return false;
+      }
+      kunci = k;
+      W = {};
+      id = '';
+      terakhir = 0;
+      taruh('odoj.kunci', kunci);
+      taruh('odoj.waktu', W);
+      lapor('');
+      putar();
+      return true;
+    }
+    function putuskan() {
+      kunci = id = '';
+      W = {};
+      putaran++;
+      clearTimeout(t);
+      try {
+        localStorage.removeItem('odoj.kunci');
+        localStorage.removeItem('odoj.waktu');
+      } catch {}
+      lapor('');
+    }
+    const tengok = () => {
+      if (document.visibilityState === 'visible') putar();
+    };
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? putar() : nanti(0)));
+    addEventListener('focus', tengok);
+    addEventListener('online', tengok);
+    setInterval(tengok, 15000);
+    return { tandai, nanti, putar, tampil, sambungkan, putuskan, aktif: () => !!kunci };
+  })();
 
   /* ---------- data bacaan ---------- */
   let D = null;
@@ -3323,6 +3585,7 @@ mark {
           ? 'Sinkronisasi akun aktif. '
           : 'Data tersimpan di perangkat ini. ') +
       'Kode memuat progres dan ayat tersimpan' + (K.doa ? ', juga tulisan doa lama' : '') + '. Simpan sendiri dan jangan bagikan.';
+    Sinkron.tampil();
     $('#salinKet').textContent = '';
     $('#kodeKeluar').hidden = true;
     $('#bUlang').textContent = 'Mulai khatam baru';
@@ -3493,8 +3756,9 @@ mark {
     if ('tutup' in d) return x.closest('dialog').close();
     if ('pulih' in d) {
       $('#kode').value = '';
-      $('#kodeKet').textContent =
-        'Kode akan mengganti progres dan ayat tersimpan di perangkat ini.';
+      $('#kodeKet').textContent = Sinkron.aktif()
+        ? 'Kode akan mengganti progres dan ayat tersimpan di semua perangkat yang tersambung.'
+        : 'Kode akan mengganti progres dan ayat tersimpan di perangkat ini.';
       return bukaDialog($('#dPulih'));
     }
     switch (x.id) {
@@ -3545,6 +3809,13 @@ mark {
         segarkan();
         return tersimpan && roti('Cadangan dipulihkan');
       }
+      case 'bSambung':
+        if (Sinkron.sambungkan($('#kunciGh').value)) $('#kunciGh').value = '';
+        return;
+      case 'bCocok':
+        return Sinkron.putar();
+      case 'bPutus':
+        return Sinkron.putuskan();
       case 'bSalin': {
         const t = kodeCadangan();
         try {
@@ -3723,6 +3994,7 @@ mark {
       ]);
     taruh('odoj.buka', hariIni());
     await ambilTitipan();
+    Sinkron.putar();
     if (K) {
       bukaTab(panas?.tab || 'tHari');
       if (panas?.i >= 0) bukaBaca(panas.i, panas.r);
